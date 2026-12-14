@@ -8,10 +8,11 @@ import spt from './tools/spt.js';
 import distance from './tools/distance.js';
 import sight from './tools/sight.js';
 import tuning from './tools/tuning.js';
+import autoscore from './tools/autoscore.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
-const TOOLS = [score, journal, shotTimer, spt, distance, sight, tuning];
+const TOOLS = [score, journal, shotTimer, spt, distance, sight, tuning, autoscore];
 
 const app = document.getElementById('app');
 const titleEl = document.getElementById('pageTitle');
@@ -92,7 +93,7 @@ function renderHome() {
           'a',
           { class: 'tool-tile', href: '#/' + t.id },
           h('span', { class: 'ico', html: t.icon }),
-          h('strong', {}, t.title),
+          h('strong', {}, t.title, t.badge ? h('span', { class: 'beta', style: 'margin-left:6px' }, t.badge) : ''),
           h('small', {}, t.short),
         ),
       ),
