@@ -65,7 +65,7 @@ function renderEntry(root, ctx, entry) {
   };
 
   const date = bind(h('input', { type: 'date', value: e.date }), 'date');
-  date.addEventListener('change', () => { e.date = date.value || todayISO(); persist.flush(); });
+  date.addEventListener('change', () => { e.date = date.value || todayISO(); persist(); persist.flush(); });
   root.append(
     h('div', { class: 'card' },
       field('Date', date),

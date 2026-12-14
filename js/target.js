@@ -39,11 +39,11 @@ export function layout(kind, size) {
   if (kind === 'triangle') {
     const hgt = (d * Math.sqrt(3)) / 2;
     const spots = [
-      { x: -d / 2, y: -hgt / 2, R },
-      { x: d / 2, y: -hgt / 2, R },
-      { x: 0, y: hgt / 2, R },
+      { x: 0, y: -hgt / 2, R },
+      { x: -d / 2, y: hgt / 2, R },
+      { x: d / 2, y: hgt / 2, R },
     ];
-    return { kind, size, ringW, minRing: 6, spots, labels: ['Top left', 'Top right', 'Bottom'], bounds: box(-d / 2 - R, -hgt / 2 - R, d / 2 + R, hgt / 2 + R, R * 0.3), paper: true };
+    return { kind, size, ringW, minRing: 6, spots, labels: ['Top', 'Bottom left', 'Bottom right'], bounds: box(-d / 2 - R, -hgt / 2 - R, d / 2 + R, hgt / 2 + R, R * 0.3), paper: true };
   }
   throw new Error('Unknown face ' + kind);
 }
@@ -61,14 +61,48 @@ export function nearestSpot(lay, x, y) {
   return { index: best, dist: bd };
 }
 
-/** Score an impact. diameterMm = arrow shaft diameter (line cutters score the higher ring). */
-export function scoreAt(lay, x, y, diameterMm = 5.5) {
+/**
+ * Score an impact. diameterMm = arrow shaft diameter (line cutters score the higher ring).
+ * innerTen: compound indoor – only the inner 10 (the X ring) scores 10; the rest of the 10 ring scores 9.
+ */
+export function scoreAt(lay, x, y, diameterMm = 5.5, innerTen = false) {
   const { index, dist } = nearestSpot(lay, x, y);
   const r = Math.max(0, dist - diameterMm / 20); // mm → cm radius
   const ring = 10 - Math.floor(r / lay.ringW);
   if (ring < lay.minRing) return { spot: index, value: 0, label: 'M' };
   if (r < lay.ringW / 2) return { spot: index, value: 10, label: 'X' };
+  if (innerTen && ring === 10) return { spot: index, value: 9, label: '9' };
   return { spot: index, value: ring, label: String(ring) };
+}
+
+/** Compound bows shooting indoors (40/60 cm faces) only count the inner 10. */
+export function usesInnerTen(bowType, faceSize) {
+  return bowType === 'compound' && faceSize <= 60;
+}
+
+/**
+ * Vegas faces were drawn upside down before v1.2 (two spots on top). Move saved arrows to the
+ * matching spot of the corrected layout (one spot on top). Returns true if the session changed.
+ */
+export function migrateVegas(ss) {
+  if (ss.face !== 'triangle' || ss.layoutVersion >= 2) return false;
+  const L = layout('triangle', ss.size);
+  const R5 = L.ringW * 5;
+  const d = 2 * R5 + L.ringW;
+  const hgt = (d * Math.sqrt(3)) / 2;
+  const old = [{ x: -d / 2, y: -hgt / 2 }, { x: d / 2, y: -hgt / 2 }, { x: 0, y: hgt / 2 }];
+  const map = [1, 2, 0]; // old top-left → bottom-left, old top-right → bottom-right, old bottom → top
+  for (const end of ss.ends || []) {
+    for (const a of end) {
+      let bi = 0, bd = Infinity;
+      old.forEach((p, i) => { const dd = Math.hypot(a.x - p.x, a.y - p.y); if (dd < bd) { bd = dd; bi = i; } });
+      const to = L.spots[map[bi]];
+      a.x = Math.round((a.x - old[bi].x + to.x) * 100) / 100;
+      a.y = Math.round((a.y - old[bi].y + to.y) * 100) / 100;
+    }
+  }
+  ss.layoutVersion = 2;
+  return true;
 }
 
 // ---------------- drawing ----------------
@@ -111,12 +145,6 @@ export function createTarget(opts) {
   const wrap = document.createElement('div');
   wrap.className = 'target-wrap';
   wrap.style.touchAction = opts.interactive ? 'none' : 'pan-y';
-  const resetBtn = document.createElement('button');
-  resetBtn.type = 'button';
-  resetBtn.className = 'btn small';
-  resetBtn.textContent = 'Reset zoom';
-  resetBtn.style.cssText = 'position:absolute;right:6px;bottom:6px;display:none;z-index:2';
-  resetBtn.addEventListener('click', () => setView(1, B.x + B.w / 2, B.y + B.h / 2));
 
   // loupe (magnifier shown while dragging)
   const loupe = document.createElement('div');
@@ -128,7 +156,7 @@ export function createTarget(opts) {
   lsvg.append(luse1, luse2, cross);
   loupe.append(lsvg);
 
-  wrap.append(svg, loupe, resetBtn);
+  wrap.append(svg, loupe);
 
   // ---------------- view / zoom ----------------
   let z = 1;
@@ -141,7 +169,6 @@ export function createTarget(opts) {
     cx = Math.min(B.x + B.w - vw / 2, Math.max(B.x + vw / 2, ncx));
     cy = Math.min(B.y + B.h - vh / 2, Math.max(B.y + vh / 2, ncy));
     svg.setAttribute('viewBox', `${cx - vw / 2} ${cy - vh / 2} ${vw} ${vh}`);
-    resetBtn.style.display = z > 1.01 ? 'inline-flex' : 'none';
     wrap.style.touchAction = opts.interactive || z > 1.01 ? 'none' : 'pan-y';
   }
   // content box of the svg (letterboxed by preserveAspectRatio)

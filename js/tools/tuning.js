@@ -1,4 +1,4 @@
-import { h, num, fmt, mean, median, stdev, field, select, todayISO, fmtDate, debounce, confirmDelete, toast } from '../ui.js';
+import { h, num, fmt, mean, median, stdev, field, select, todayISO, fmtDate, debounce, confirmDelete, toast, seg } from '../ui.js';
 import { store } from '../store.js';
 
 const COL = 'tuningSessions';
@@ -27,7 +27,7 @@ function renderList(root, ctx) {
     h('div', { class: 'section-title' }, 'Sessions'),
     list.length
       ? h('ul', { class: 'list' }, list.map((ss) =>
-          h('li', {}, h('a', { href: `#/tuning/${ss.id}${ss.done ? '/results' : ''}` },
+          h('li', {}, h('a', { href: `#/tuning/${ss.id}` },
             h('div', { class: 'main' }, h('strong', {}, ss.name || 'Untitled session'), h('small', {}, `${fmtDate(ss.date)} · ${ss.entries.length} entries · ${groups(ss).length} settings`)),
             h('span', { class: 'chev' }, '›')))))
       : h('div', { class: 'empty card' }, 'No tuning sessions yet. Shoot groups at different settings and find the one that groups tightest.'),
@@ -93,12 +93,6 @@ function renderEntries(root, ctx, ss) {
       h('button', { class: 'btn primary block', onclick: add }, 'Add entry'),
       h('div', { class: 'row', style: 'margin-top:8px' }, counter),
     ),
-    h('button', { class: 'btn block', style: 'margin-bottom:12px', onclick: () => {
-      if (!ss.entries.length) return toast('Add some entries first');
-      ss.done = true;
-      save();
-      ctx.navigate(`tuning/${ss.id}/results`);
-    } }, 'Done – show results'),
     h('div', { class: 'section-title' }, 'Entries (newest first)'),
     list,
     h('button', { class: 'btn danger block', style: 'margin-top:16px', onclick: () => {
@@ -115,6 +109,10 @@ function renderResults(root, ctx, ss) {
   ctx.setBack('tuning');
   const rows = groups(ss);
   const u = ss.unit || 'cm';
+  if (!rows.length) {
+    root.append(h('div', { class: 'empty card' }, 'No entries yet. Add them on the Entry tab.'));
+    return;
+  }
   const withSd = rows.filter((r) => r.sd != null);
   const bestAvg = rows.length ? Math.min(...rows.map((r) => r.avg)) : null;
   const bestSd = withSd.length ? Math.min(...withSd.map((r) => r.sd)) : null;
@@ -135,7 +133,6 @@ function renderResults(root, ctx, ss) {
       ),
     ),
     h('p', { class: 'muted small' }, 'Green marks the lowest average and the lowest standard deviation (tightest, most consistent group). Standard deviation is the sample standard deviation and needs at least 2 entries per setting.'),
-    h('a', { class: 'btn block', href: `#/tuning/${ss.id}` }, 'Add more entries'),
   );
 }
 
@@ -149,8 +146,11 @@ export default {
     const ss = store.find(COL, sub);
     if (!ss) return void root.append(h('div', { class: 'empty' }, 'Session not found.'));
     ss.entries = ss.entries || [];
-    if (view === 'results') return renderResults(root, ctx, ss);
     ctx.setBack('tuning');
+    const tab = view === 'results' ? 'results' : 'entry';
+    root.append(seg([['entry', 'Entry'], ['results', 'Results']], tab, (v) =>
+      ctx.navigate(`tuning/${ss.id}${v === 'results' ? '/results' : ''}`, { replace: true })));
+    if (tab === 'results') return renderResults(root, ctx, ss);
     return renderEntries(root, ctx, ss);
   },
 };

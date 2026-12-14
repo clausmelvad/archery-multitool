@@ -1,5 +1,6 @@
 import { h, toast, confirmDelete, field, num } from './ui.js';
 import { store } from './store.js';
+import { BOW_TYPES } from './tools/score.js';
 
 import score from './tools/score.js';
 import journal from './tools/journal.js';
@@ -9,10 +10,12 @@ import distance from './tools/distance.js';
 import sight from './tools/sight.js';
 import tuning from './tools/tuning.js';
 import autoscore from './tools/autoscore.js';
+import waTimer from './tools/wa-timer.js';
+import foc from './tools/foc.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
-const TOOLS = [score, journal, shotTimer, spt, distance, sight, tuning, autoscore];
+const TOOLS = [score, journal, waTimer, shotTimer, spt, distance, sight, foc, tuning, autoscore];
 
 const app = document.getElementById('app');
 const titleEl = document.getElementById('pageTitle');
@@ -207,7 +210,7 @@ function renderEquipment() {
       h('div', { class: 'section-title' }, 'Bows'),
       bows.length
         ? h('ul', { class: 'list' }, bows.map((b) => h('li', {}, h('a', { href: 'javascript:void 0', onclick: () => editBow(b) },
-            h('div', { class: 'main' }, h('strong', {}, b.name), h('small', {}, b.notes || '')), h('span', { class: 'chev' }, '›')))))
+            h('div', { class: 'main' }, h('strong', {}, b.name), h('small', {}, [(BOW_TYPES.find(([v]) => v === (b.type || 'recurve')) || [])[1], b.notes].filter(Boolean).join(' · '))), h('span', { class: 'chev' }, '›')))))
         : h('div', { class: 'empty card' }, 'No bows yet.'),
       h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: () => editBow({}) }, '+ Add bow')),
 
@@ -223,12 +226,17 @@ function renderEquipment() {
   const editBow = (bow) => {
     const name = h('input', { type: 'text', value: bow.name || '', placeholder: 'e.g. Hoyt Formula, 38 lbs' });
     const notes = h('input', { type: 'text', value: bow.notes || '', placeholder: 'Optional: limbs, brace height …' });
+    let type = bow.type || 'recurve';
+    const types = h('div', { class: 'radio-list' }, BOW_TYPES.map(([v, t]) =>
+      h('label', { class: 'radio' }, h('input', { type: 'radio', name: 'bowtype', value: v, checked: v === type, onchange: () => (type = v) }), h('span', {}, t))));
     wrap.replaceChildren(
-      h('div', { class: 'card' }, h('h3', {}, bow.id ? 'Edit bow' : 'New bow'), field('Name', name), field('Notes', notes),
+      h('div', { class: 'card' }, h('h3', {}, bow.id ? 'Edit bow' : 'New bow'), field('Name', name),
+        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Bow type'), types),
+        field('Notes', notes),
         h('div', { class: 'btn-row' },
           h('button', { class: 'btn primary', onclick: () => {
             if (!name.value.trim()) return toast('Enter a name');
-            store.save('bows', { ...bow, name: name.value.trim(), notes: notes.value.trim() });
+            store.save('bows', { ...bow, name: name.value.trim(), notes: notes.value.trim(), type });
             draw();
           } }, 'Save'),
           h('button', { class: 'btn', onclick: draw }, 'Cancel'),

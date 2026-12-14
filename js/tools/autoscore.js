@@ -1,6 +1,6 @@
 import { h, toast, fmtDate } from '../ui.js';
 import { store } from '../store.js';
-import { createTarget, layout, scoreAt } from '../target.js';
+import { createTarget, layout, scoreAt, usesInnerTen, migrateVegas } from '../target.js';
 import { loadPhoto, registerFace, detectArrows, fuse, drawOverlay } from '../vision.js';
 
 const COL = 'scoreSessions';
@@ -43,6 +43,7 @@ function renderPick(root) {
 function renderCapture(root, ctx, ss) {
   ctx.setTitle('Auto Scoring');
   const L = layout(ss.face, ss.size);
+  const inner = usesInnerTen(store.find('bows', ss.bowId)?.type, ss.size);
   const perEnd = ss.face === 'full' ? ss.perEnd : 3;
   const results = {}; // view -> { photo, reg, cands, error }
   let arrows = []; // [{key, x, y, seen}]
@@ -151,7 +152,7 @@ function renderCapture(root, ctx, ss) {
       c.addEventListener('mousedown', (e) => target.dragFromTray(key, '', e));
       return c;
     }));
-    const scored = arrows.map((a) => scoreAt(L, a.x, a.y, ss.diameter || 5.5)).sort((a, b) => b.value - a.value || (b.label === 'X') - (a.label === 'X'));
+    const scored = arrows.map((a) => scoreAt(L, a.x, a.y, ss.diameter || 5.5, inner)).sort((a, b) => b.value - a.value || (b.label === 'X') - (a.label === 'X'));
     const sum = scored.reduce((t, s) => t + s.value, 0);
     chips.replaceChildren(
       h('div', { class: 'arrow-chips' }, scored.map((s) => h('span', { class: `chip s-${s.label.toLowerCase()}` }, s.label)),
@@ -210,6 +211,7 @@ export default {
     const ss = store.find(COL, sub);
     if (!ss) return void root.append(h('div', { class: 'empty' }, 'Session not found.'));
     if (!Array.isArray(ss.ends) || !ss.ends.length) ss.ends = [[]];
+    if (migrateVegas(ss)) store.save('scoreSessions', ss);
     ctx.setBack(sub ? 'autoscore' : '');
     return renderCapture(root, ctx, ss);
   },
