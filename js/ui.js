@@ -79,13 +79,20 @@ export function autoGrow(ta) {
 // ---- debounce (for autosave) ----
 export function debounce(fn, ms = 300) {
   let t;
+  let pending = false;
+  let lastArgs = [];
   const d = (...args) => {
     clearTimeout(t);
-    t = setTimeout(() => fn(...args), ms);
+    pending = true;
+    lastArgs = args;
+    t = setTimeout(() => { pending = false; fn(...lastArgs); }, ms);
   };
-  d.flush = (...args) => {
+  // run now – only if there is a change waiting (so a deleted item is never saved again)
+  d.flush = () => {
     clearTimeout(t);
-    fn(...args);
+    if (!pending) return;
+    pending = false;
+    fn(...lastArgs);
   };
   return d;
 }

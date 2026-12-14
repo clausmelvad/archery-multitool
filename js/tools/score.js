@@ -1,6 +1,6 @@
 import { h, toast, todayISO, fmtDate, num, fmt, mean, field, select, confirmDelete } from '../ui.js';
 import { store } from '../store.js';
-import { createTarget, layout, scoreAt, nearestSpot, FACE_TYPES, FACE_SIZES } from '../target.js';
+import { createTarget, layout, scoreAt, nearestSpot, usesInnerTen, migrateVegas, FACE_TYPES, FACE_SIZES } from '../target.js';
 
 const COL = 'scoreSessions';
 const MAX_ENDS = 200;
@@ -10,8 +10,17 @@ const WIND = ['Calm', 'Light (1–3 m/s)', 'Moderate (4–7 m/s)', 'Strong (8+ m
 const icon = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>`;
 
 // ---------- helpers ----------
+export const BOW_TYPES = [['recurve', 'Recurve'], ['compound', 'Compound'], ['barebow', 'Barebow'], ['traditional', 'Traditional'], ['longbow', 'Longbow']];
 const lay = (ss) => layout(ss.face, ss.size);
-const scoreOf = (ss, a) => scoreAt(lay(ss), a.x, a.y, ss.diameter || 5.5);
+// compound + indoor face: only the inner 10 counts (cached per session object)
+const innerTen = (ss) => {
+  if (ss._inner === undefined) {
+    const bow = ss.bowId ? store.find('bows', ss.bowId) : null;
+    Object.defineProperty(ss, '_inner', { value: usesInnerTen(bow?.type, ss.size), writable: true, enumerable: false, configurable: true });
+  }
+  return ss._inner;
+};
+const scoreOf = (ss, a) => scoreAt(lay(ss), a.x, a.y, ss.diameter || 5.5, innerTen(ss));
 const endScores = (ss, end) => end.map((a) => ({ ...a, s: scoreOf(ss, a) }));
 const sortDesc = (arr) => [...arr].sort((a, b) => b.s.value - a.s.value || (b.s.label === 'X') - (a.s.label === 'X'));
 const endSum = (ss, end) => end.reduce((t, a) => t + scoreOf(ss, a).value, 0);
@@ -22,7 +31,9 @@ const faceText = (ss) => `${ss.size} cm ${ss.face === 'full' ? 'face' : ss.face 
 
 function getSession(id) {
   const ss = store.find(COL, id);
-  if (ss && (!Array.isArray(ss.ends) || !ss.ends.length)) ss.ends = [[]];
+  if (!ss) return null;
+  if (!Array.isArray(ss.ends) || !ss.ends.length) ss.ends = [[]];
+  if (migrateVegas(ss)) store.save(COL, ss);
   return ss;
 }
 const save = (ss) => store.save(COL, ss);
@@ -48,7 +59,7 @@ function renderList(root, ctx) {
 function renderSetup(root, ctx, existing) {
   const ss = existing || {
     name: '', date: todayISO(), bowId: '', arrowSetId: '', numbered: false, perEnd: 6,
-    face: 'full', size: 122, distance: 70, weather: WEATHER[0], wind: WIND[0], ends: [[]], current: 0,
+    face: 'full', size: 122, distance: 70, weather: WEATHER[0], wind: WIND[0], ends: [[]], current: 0, layoutVersion: 2,
   };
   const locked = existing && arrowCount(existing) > 0; // face geometry can't change once arrows are placed
 
@@ -67,10 +78,27 @@ function renderSetup(root, ctx, existing) {
   };
   fillBows(ss.bowId);
   fillSets(ss.arrowSetId);
+  const bowType = h('select', {}, BOW_TYPES.map(([v, t]) => h('option', { value: v }, t)));
+  const bowTypeField = field('Bow type', bowType);
+  const innerHint = h('p', { class: 'muted small', style: 'margin:-4px 0 10px' });
+  const syncBowType = () => {
+    const bow = store.find('bows', bowSel.value);
+    bowTypeField.hidden = !bow;
+    if (bow) bowType.value = bow.type || 'recurve';
+    const sizeNow = Number(size?.value || ss.size);
+    innerHint.textContent = bow && usesInnerTen(bow.type, sizeNow) ? 'Compound on an indoor face: only the inner 10 (X) scores 10.' : '';
+  };
+  bowType.addEventListener('change', () => {
+    const bow = store.find('bows', bowSel.value);
+    if (bow) store.save('bows', { ...bow, type: bowType.value });
+    delete ss._inner;
+    syncBowType();
+  });
+  bowSel.addEventListener('change', () => { delete ss._inner; setTimeout(syncBowType); });
   bowSel.addEventListener('change', () => {
     if (bowSel.value !== '__new') return onChange();
     const n = prompt('Name of the bow');
-    if (n && n.trim()) fillBows(store.save('bows', { name: n.trim(), notes: '' }).id);
+    if (n && n.trim()) fillBows(store.save('bows', { name: n.trim(), notes: '', type: 'recurve' }).id);
     else fillBows(ss.bowId);
     onChange();
   });
@@ -115,6 +143,8 @@ function renderSetup(root, ctx, existing) {
   });
   if (locked) [face, size].forEach((x) => (x.disabled = true));
   syncTriple();
+  syncBowType();
+  size.addEventListener('change', syncBowType);
 
   const collect = () => {
     const set = store.find('arrowsets', setSel.value);
@@ -148,8 +178,10 @@ function renderSetup(root, ctx, existing) {
       field('Session name', name),
       field('Date', date),
       field('Bow', bowSel),
+      bowTypeField,
+      innerHint,
       field('Arrows', setSel),
-      h('label', { class: 'row tight', style: 'gap:12px;margin:4px 0 14px;font-size:15px' }, numbered, h('span', {}, 'Shoot numbered arrows (plot each arrow number)')),
+      h('label', { class: 'row tight', style: 'gap:12px;margin:4px 0 14px;font-size:15px' }, numbered, h('span', { style: 'flex:1;min-width:0' }, 'Shoot numbered arrows (plot each arrow number)')),
       h('div', { class: 'grid2' }, field('Target face', face), field('Face size', size)),
       h('div', { class: 'grid2' }, field('Arrows per end', perEnd, face.value !== 'full' ? 'Triple face: 1 arrow per spot' : null), field('Distance (m)', distance)),
       distList,

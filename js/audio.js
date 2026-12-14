@@ -99,3 +99,57 @@ export function keepAwake(on) {
     lock = null;
   }
 }
+
+// ---- tournament signals ----
+// One horn blast: two detuned sawtooth tones through a low-pass filter (sounds like an air horn / buzzer).
+function hornBlast(t0, len = 0.7, volume = 0.5) {
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0.0001, t0);
+  out.gain.exponentialRampToValueAtTime(volume, t0 + 0.02);
+  out.gain.setValueAtTime(volume, t0 + len - 0.05);
+  out.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 1800;
+  lp.Q.value = 0.8;
+  lp.connect(out).connect(ctx.destination);
+  for (const f of [233, 294, 466]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.value = f === 466 ? 0.25 : 0.5;
+    o.connect(g).connect(lp);
+    o.start(t0);
+    o.stop(t0 + len + 0.02);
+  }
+}
+
+/**
+ * Play n tournament signals. style: 'horn' or 'beep'.
+ * WA: 2 signals = to the shooting line, 1 = start shooting, 3 = stop / go and score, 5+ = emergency stop.
+ */
+export function signals(n, style = 'horn') {
+  if (!ctx) return;
+  if (ctx.state === 'suspended') ctx.resume();
+  const t = ctx.currentTime + 0.05;
+  const len = style === 'horn' ? 0.7 : 0.45;
+  const gap = style === 'horn' ? 0.35 : 0.25;
+  for (let i = 0; i < n; i++) {
+    const at = t + i * (len + gap);
+    if (style === 'horn') hornBlast(at, len);
+    else {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = 1050;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.25, at + 0.01);
+      g.gain.setValueAtTime(0.25, at + len - 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      o.connect(g).connect(ctx.destination);
+      o.start(at);
+      o.stop(at + len + 0.02);
+    }
+  }
+}

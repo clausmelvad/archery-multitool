@@ -384,13 +384,14 @@ export function registerFace(photo, faceKind, faceSize) {
     spots.push({ ...map, pxPerCm: Math.hypot(e.x - o.x, e.y - o.y) / ringW });
   }
 
-  // identify which spot is which (top/middle/bottom or top-left/top-right/bottom)
+  // identify which spot is which (top/middle/bottom or top/bottom-left/bottom-right)
   if (nSpots === 3) {
     if (faceKind === 'vertical') spots.sort((a, b) => a.center.y - b.center.y);
     else {
+      // Vegas: one spot on top, two at the bottom (left, right)
       spots.sort((a, b) => a.center.y - b.center.y);
-      const top = spots.slice(0, 2).sort((a, b) => a.center.x - b.center.x);
-      spots.splice(0, 2, ...top);
+      const bottom = spots.slice(1).sort((a, b) => a.center.x - b.center.x);
+      spots.splice(1, 2, ...bottom);
     }
   }
   spots.forEach((s, i) => (s.index = i));
