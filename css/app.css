@@ -258,3 +258,26 @@ table.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .err-text { color: var(--red); font-weight: 600; }
 
 [hidden] { display: none !important; }
+
+/* ---------- radio list ---------- */
+.radio-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 12px; }
+.radio { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); font-size: 15px; }
+.radio input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* ---------- compact tables ---------- */
+table.tbl.compact { font-size: 13px; }
+.tbl.compact th, .tbl.compact td { padding: 6px 4px; }
+.tbl th.grp { text-align: center; border-bottom: 1px solid var(--line); }
+.tbl tr.dim td { color: var(--muted); }
+
+/* ---------- WA timer ---------- */
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { flex: 1 1 45%; }
+.lights { display: flex; justify-content: center; gap: 14px; margin: -2px 0 12px; }
+.lights .l { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); }
+.lights .l.red.on { background: #e5483f; box-shadow: 0 0 12px #e5483f; }
+.lights .l.yellow.on { background: #f2c230; box-shadow: 0 0 12px #f2c230; }
+.lights .l.green.on { background: #3fb874; box-shadow: 0 0 12px #3fb874; }
+
+html, body { overflow-x: hidden; }
+input[type=checkbox] { flex: 0 0 auto; accent-color: var(--accent); }

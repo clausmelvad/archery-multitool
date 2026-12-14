@@ -1,6 +1,6 @@
 // Service worker: caches the app so it works offline.
 // Bump VERSION whenever files change so phones pick up the new version.
-const VERSION = 'amt-v1.1.0';
+const VERSION = 'amt-v1.2.0';
 const ASSETS = [
   './',
   'index.html',
@@ -20,6 +20,8 @@ const ASSETS = [
   'js/tools/tuning.js',
   'js/tools/autoscore.js',
   'js/vision.js',
+  'js/tools/wa-timer.js',
+  'js/tools/foc.js',
 ];
 const OPTIONAL = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

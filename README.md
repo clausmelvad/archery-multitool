@@ -6,14 +6,16 @@ A mobile-first web app (PWA) for archers. Open it in Safari on the iPhone and ch
 
 ## Tools
 
-1. **Score Logger** – drag numbered or unnumbered arrows onto a WA face (full face, vertical triple or Vegas/triangular triple; 122/80/60/40 cm). Line-cutter scoring, move arrows, up to 200 ends, score table, average impact per face, spot and arrow number. Pinch to zoom.
+1. **Score Logger** – drag numbered or unnumbered arrows onto a WA face (full face, vertical triple or Vegas/triangular triple; 122/80/60/40 cm). Line-cutter scoring, move arrows, up to 200 ends, score table, average impact per face, spot and arrow number. Pinch to zoom. Bow types (recurve, compound, barebow, traditional, longbow); compound on indoor faces scores only the inner 10.
 2. **Archery Journal** – date, location, weather and 9 reflection questions; auto-saved.
-3. **Shot Control Timer** – prepare → draw → random "shoot" / "let down" → rest, looped, with voice cues.
-4. **SPT Interval Timer** – work/rest intervals with voice cues "start" and "rest".
-5. **3D Distance Log** – estimated vs. true distance, target height and angle, with error statistics.
-6. **Sight Calculator** – S = R × D / L (× 1.38 for Axcel sights).
-7. **Group Tuning** – setting vs. distance from centre; per-setting n, standard deviation, average and median.
-8. **Auto Scoring (beta)** – photograph the target from the left, right, above and below (front optional). `js/vision.js` finds the face from the ring colours (perspective from two concentric ring ellipses), finds the shafts as straight lines pointing at their vanishing point, and combines the impacts from all photos. The archer checks and adjusts the arrows before the end is saved to Score Logger. Runs entirely on the phone.
+3. **WA Tournament Timer** – World Archery timing for individual, team and mixed team: qualification (indoor 3 arrows / outdoor 6 arrows, AB/CD rotation), elimination, finals with alternate shooting and shoot-offs. Horn or beep signals (2 to the line, 1 start, 3 stop, 5 emergency) and traffic lights.
+4. **Shot Control Timer** – prepare → draw → random "shoot" / "let down" → rest, looped, with voice cues.
+5. **SPT Interval Timer** – work/rest intervals with voice cues "start" and "rest".
+6. **3D Distance Log** – sessions of targets; estimated vs. true distance, height and angle; errors by target size and by 0–10 / 10–20 / 20–30 m; progress across sessions.
+7. **Sight Calculator** – S = R × D / L (× 1.38 for Axcel sights).
+8. **FOC Calculator** – front of centre with a measuring figure and recommended ranges.
+9. **Group Tuning** – Entry and Results tabs; per-setting n, standard deviation, average and median.
+10. **Auto Scoring (beta)** – photograph the target from the left, right, above and below (front optional). `js/vision.js` finds the face from the ring colours (perspective from two concentric ring ellipses), finds the shafts as straight lines pointing at their vanishing point, and combines the impacts from all photos. The archer checks and adjusts the arrows before the end is saved to Score Logger. Runs entirely on the phone.
 
 ## Data and privacy
 
