@@ -20,8 +20,24 @@ No login and no server: all data is stored in the browser on the user's own devi
 
 ## Development
 
-Plain HTML/CSS/JavaScript (ES modules), no build step. Run locally with any static server, e.g. `python3 -m http.server 8000`.
+Plain HTML/CSS/JavaScript (ES modules), no build step. Run locally with any static server, e.g.
+
+```
+python3 -m http.server 8000
+```
 
 When you change files, bump `VERSION` in `sw.js` so installed apps fetch the new version.
 
-The app icons (PNG files in the repo root) are drawn by `tools/make_icons.py`; the workflow `.github/workflows/icons.yml` runs it and commits the result.
+```
+index.html            app shell
+css/app.css           styles
+js/app.js             router, home, settings, equipment
+js/store.js           local storage + backup
+js/ui.js              helpers and statistics
+js/audio.js           voice, beeps, screen wake lock
+js/target.js          WA target faces, scoring, drag and pinch zoom
+js/tools/*.js         one file per tool
+sw.js                 offline cache
+```
+
+The app icons (PNG files in the repo root) are drawn by `tools/make_icons.py` (needs Pillow): run `python3 tools/make_icons.py` from the repo root.
