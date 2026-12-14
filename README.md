@@ -13,6 +13,7 @@ A mobile-first web app (PWA) for archers. Open it in Safari on the iPhone and ch
 5. **3D Distance Log** – estimated vs. true distance, target height and angle, with error statistics.
 6. **Sight Calculator** – S = R × D / L (× 1.38 for Axcel sights).
 7. **Group Tuning** – setting vs. distance from centre; per-setting n, standard deviation, average and median.
+8. **Auto Scoring (beta)** – photograph the target from the left, right, above and below (front optional). `js/vision.js` finds the face from the ring colours (perspective from two concentric ring ellipses), finds the shafts as straight lines pointing at their vanishing point, and combines the impacts from all photos. The archer checks and adjusts the arrows before the end is saved to Score Logger. Runs entirely on the phone.
 
 ## Data and privacy
 

@@ -183,8 +183,9 @@ function renderScoring(root, ctx, ss) {
   const endBox = h('div', { class: 'card', style: 'padding:10px 14px' });
   const nav = h('div', { class: 'btn-row' });
   const actions = h('div', { class: 'btn-row' });
+  const photoRow = h('div', { style: 'margin-top:10px' });
 
-  root.append(info, target.el, tray, trayHint, endBox, nav, actions);
+  root.append(info, target.el, tray, trayHint, endBox, nav, actions, photoRow);
 
   const cur = () => ss.ends[ss.current];
   const keyLabel = (a) => (a.n != null ? String(a.n) : '');
@@ -277,6 +278,9 @@ function renderScoring(root, ctx, ss) {
             commit();
           } }, ss.ends.length >= MAX_ENDS ? 'Max 200 ends' : '+ New end')
         : h('button', { class: 'btn', onclick: () => { ss.current++; target.resetZoom(); commit(); } }, 'Next ›'),
+    );
+    photoRow.replaceChildren(
+      h('a', { class: 'btn block', href: `#/autoscore/${ss.id}` }, '📷 Score next end from photos ', h('span', { class: 'beta' }, 'BETA')),
     );
     actions.replaceChildren(
       h('button', { class: 'btn danger', onclick: () => {
