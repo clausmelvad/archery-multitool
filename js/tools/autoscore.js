@@ -1,6 +1,7 @@
 import { h, toast, fmtDate } from '../ui.js';
 import { store } from '../store.js';
 import { createTarget, layout, scoreAt, usesInnerTen, migrateVegas } from '../target.js';
+import { shaftDiameter } from './score.js';
 import { loadPhoto, registerFace, detectArrows, fuse, drawOverlay } from '../vision.js';
 
 const COL = 'scoreSessions';
@@ -118,7 +119,7 @@ function renderCapture(root, ctx, ss) {
   const saveBtn = h('button', { class: 'btn primary block' }, `Save as end ${endNo}`);
   resultBox.append(
     h('div', { class: 'section-title' }, 'Check the result'),
-    h('p', { class: 'small muted', style: 'margin:0 0 8px' }, 'Drag arrows to correct them, drag them off the face to remove, or drag in missing arrows from below. Orange = only seen in one photo.'),
+    h('p', { class: 'small muted', style: 'margin:0 0 8px' }, 'Drag arrows to correct them, drag them off the face to remove, or drag in missing arrows from below. Orange ring = only seen in one photo.'),
     target.el, tray, chips, saveBtn,
   );
 
@@ -142,17 +143,17 @@ function renderCapture(root, ctx, ss) {
     const multi = Object.values(results).filter((r) => r.reg?.ok).length > 1;
     target.setArrows(arrows.map((a, i) => ({
       key: a.key, x: a.x, y: a.y, label: ss.numbered ? String(i + 1) : '',
-      stroke: multi && a.seen < 2 ? '#ff9f1a' : '#fff',
+      stroke: multi && a.seen < 2 ? '#ff9f1a' : undefined,
     })));
     const free = perEnd - arrows.length;
     tray.replaceChildren(...Array.from({ length: Math.max(0, free) }, (_, i) => {
       const key = 'm' + Date.now().toString(36) + i;
-      const c = h('span', { class: 'chip', style: 'background:#111;color:#fff;border:2px solid #fff;min-width:44px;height:44px;border-radius:50%;touch-action:none' }, '➶');
+      const c = h('span', { class: 'chip', style: 'background:transparent;color:#c026ff;border:3px solid #c026ff;min-width:44px;height:44px;border-radius:50%;touch-action:none;font-weight:800' }, '➶');
       c.addEventListener('touchstart', (e) => target.dragFromTray(key, '', e), { passive: false });
       c.addEventListener('mousedown', (e) => target.dragFromTray(key, '', e));
       return c;
     }));
-    const scored = arrows.map((a) => scoreAt(L, a.x, a.y, ss.diameter || 5.5, inner)).sort((a, b) => b.value - a.value || (b.label === 'X') - (a.label === 'X'));
+    const scored = arrows.map((a) => scoreAt(L, a.x, a.y, shaftDiameter(ss), inner)).sort((a, b) => b.value - a.value || (b.label === 'X') - (a.label === 'X'));
     const sum = scored.reduce((t, s) => t + s.value, 0);
     chips.replaceChildren(
       h('div', { class: 'arrow-chips' }, scored.map((s) => h('span', { class: `chip s-${s.label.toLowerCase()}` }, s.label)),

@@ -12,10 +12,13 @@ import tuning from './tools/tuning.js';
 import autoscore from './tools/autoscore.js';
 import waTimer from './tools/wa-timer.js';
 import foc from './tools/foc.js';
+import mental from './tools/mental.js';
+import feedback from './tools/feedback.js';
 
-export const APP_VERSION = '1.2.0';
+import { APP_VERSION } from './version.js';
+export { APP_VERSION };
 
-const TOOLS = [score, journal, waTimer, shotTimer, spt, distance, sight, foc, tuning, autoscore];
+const TOOLS = [score, journal, mental, waTimer, shotTimer, spt, distance, sight, foc, tuning, autoscore, feedback];
 
 const app = document.getElementById('app');
 const titleEl = document.getElementById('pageTitle');
@@ -81,7 +84,7 @@ function route() {
   setTitle(tool.title);
   // inside a tool, back goes one level up: tool/x/y -> tool/x -> tool -> home
   backBtn.onclick = goBack(rest.length ? [id, ...rest.slice(0, -1)].join('/') : '');
-  cleanup = tool.render(app, rest, { setTitle, navigate, setBack: (p) => (backBtn.onclick = goBack(p)) }) || null;
+  cleanup = tool.render(app, rest, { setTitle, navigate, setBack: (p) => (backBtn.onclick = goBack(p)), tools: TOOLS.filter((t) => t.id !== 'feedback').map((t) => t.title) }) || null;
 }
 
 // ---------------- home ----------------
