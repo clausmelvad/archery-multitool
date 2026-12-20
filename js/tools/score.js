@@ -257,7 +257,7 @@ function renderScoring(root, ctx, ss) {
 
   const info = h('div', { class: 'row', style: 'margin-bottom:8px' });
   const target = createTarget({
-    kind: ss.face, size: ss.size, interactive: true,
+    kind: ss.face, size: ss.size, interactive: true, diameter: shaftDiameter(ss),
     onPlace: (key, x, y) => place(key, x, y),
     onRemove: (key) => { cur().splice(cur().findIndex((a) => a.k === key), 1); commit(); },
   });

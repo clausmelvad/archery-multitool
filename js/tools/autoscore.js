@@ -103,7 +103,7 @@ function renderCapture(root, ctx, ss) {
   // ---------- result ----------
   const resultBox = h('div', { hidden: true });
   const target = createTarget({
-    kind: ss.face, size: ss.size, interactive: true,
+    kind: ss.face, size: ss.size, interactive: true, diameter: shaftDiameter(ss),
     onPlace: (key, x, y) => {
       const a = arrows.find((q) => q.key === key);
       if (a) Object.assign(a, { x, y, seen: a.seen });

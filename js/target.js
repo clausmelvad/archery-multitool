@@ -130,7 +130,7 @@ export function createTarget(opts) {
   const id = 'tf' + ++instance;
   const lay = layout(opts.kind, opts.size);
   const B = lay.bounds;
-  const markerR = Math.max(lay.ringW * 0.38, B.w * 0.014);
+  const shaftMm = () => opts.diameter || 5.5; // arrow shaft diameter in mm
 
   const svg = s('svg', { viewBox: `${B.x} ${B.y} ${B.w} ${B.h}`, preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': 'Target face' });
   svg.style.cssText = `width:100%;height:auto;aspect-ratio:${B.w}/${B.h};max-height:${opts.maxHeight || '62vh'};display:block`;
@@ -171,6 +171,7 @@ export function createTarget(opts) {
     cy = Math.min(B.y + B.h - vh / 2, Math.max(B.y + vh / 2, ncy));
     svg.setAttribute('viewBox', `${cx - vw / 2} ${cy - vh / 2} ${vw} ${vh}`);
     wrap.style.touchAction = opts.interactive || z > 1.01 ? 'none' : 'pan-y';
+    redraw(); // marker outlines and labels keep the same size on screen at every zoom
   }
   // content box of the svg (letterboxed by preserveAspectRatio)
   function metrics() {
@@ -200,23 +201,37 @@ export function createTarget(opts) {
   };
 
   // ---------------- arrows ----------------
+  // The ring is the real shaft diameter (in cm on the face). Line widths, ticks and labels are
+  // sized in screen pixels, so they look the same at every zoom level.
   let items = [];
+  let avgs = [];
+  let g; // gesture state (set below)
   const markers = new Map();
+  const pxPerCm = () => {
+    const k = metrics().sc * z;
+    return k > 0 ? k : 360 / B.w; // not on screen yet: assume a phone-width face
+  };
   function markerEl(it) {
+    const px = (n) => n / pxPerCm(); // screen pixels → cm
     const g = s('g', { 'data-key': it.key, class: 'arrow-marker' });
-    if (opts.interactive) g.append(s('circle', { r: markerR * 2.6, fill: 'transparent' })); // big hit area
     if (it.small) {
       // summary views: small solid dots
-      const r = markerR * 0.7;
-      g.append(s('circle', { r, fill: it.fill || '#111', stroke: it.stroke || '#fff', 'stroke-width': r * 0.28, opacity: it.dim ? 0.55 : 1 }));
+      const r = px(3.5);
+      g.append(s('circle', { r, fill: it.fill || '#111', stroke: it.stroke || '#fff', 'stroke-width': px(1.2), opacity: it.dim ? 0.55 : 1 }));
     } else {
-      // placing arrows: purple ring with a see-through centre, so the hit point stays visible
-      const r = markerR;
+      // placing arrows: purple ring = the arrow shaft at true size, centre see-through
+      const r = (it.diameter || shaftMm()) / 20; // mm diameter → cm radius
       const col = it.stroke || MARKER;
-      g.append(s('circle', { r, fill: 'none', stroke: col, 'stroke-width': r * 0.34, opacity: it.dim ? 0.55 : 1 }));
-      g.append(s('circle', { r: r * 0.09, fill: col })); // tiny centre dot marks the exact point
+      if (opts.interactive) g.append(s('circle', { r: Math.max(r, px(24)), fill: 'transparent' })); // easy to grab
+      const lw = px(2);
+      g.append(s('circle', { r, fill: 'none', stroke: col, 'stroke-width': lw, opacity: it.dim ? 0.55 : 1 }));
+      // four short ticks around the ring keep a small arrow easy to see when zoomed out
+      const a = r + px(3), b = r + px(10);
+      g.append(s('path', { d: `M${a} 0H${b}M${-a} 0H${-b}M0 ${a}V${b}M0 ${-a}V${-b}`, stroke: col, 'stroke-width': lw, 'stroke-linecap': 'round' }));
+      g.append(s('circle', { r: px(1.3), fill: col })); // exact impact point
       if (it.label) {
-        const t = s('text', { x: r * 1.15, y: -r * 1.15, 'font-size': r * 1.35, 'font-weight': 800, fill: col, stroke: '#fff', 'stroke-width': r * 0.32, 'paint-order': 'stroke', 'font-family': '-apple-system, sans-serif', 'pointer-events': 'none' });
+        const o = r + px(8);
+        const t = s('text', { x: o, y: -o, 'font-size': px(14), 'font-weight': 800, fill: col, stroke: '#fff', 'stroke-width': px(3), 'paint-order': 'stroke', 'font-family': '-apple-system, sans-serif', 'pointer-events': 'none' });
         t.textContent = it.label;
         g.append(t);
       }
@@ -235,19 +250,33 @@ export function createTarget(opts) {
     }
   }
   function setAverages(list) {
+    avgs = list;
     avgG.replaceChildren();
+    const k = pxPerCm();
     for (const a of list) {
-      const r = markerR * 0.95;
+      const r = 5 / k;
       avgG.append(
-        s('circle', { cx: a.x, cy: a.y, r: r * 2.2, fill: 'none', stroke: '#39ff14', 'stroke-width': r * 0.25, opacity: 0.6 }),
-        s('circle', { cx: a.x, cy: a.y, r, fill: '#39ff14', stroke: '#000', 'stroke-width': r * 0.25 }),
+        s('circle', { cx: a.x, cy: a.y, r: r * 2.2, fill: 'none', stroke: '#39ff14', 'stroke-width': 1.5 / k, opacity: 0.7 }),
+        s('circle', { cx: a.x, cy: a.y, r, fill: '#39ff14', stroke: '#000', 'stroke-width': 1.2 / k }),
       );
     }
   }
+  // Never rebuild markers during a gesture: replacing an element under a finger makes the
+  // browser drop that finger's touch events. Resize them when the gesture ends instead.
+  let pendingRedraw = false;
+  function redraw() {
+    if (g && g.mode) { pendingRedraw = true; return; }
+    pendingRedraw = false;
+    if (items.length) setArrows(items);
+    if (avgs.length) setAverages(avgs);
+  }
+  const afterGesture = () => { if (!g.mode && pendingRedraw) redraw(); };
+  // re-size markers once the face is on screen and whenever it changes size
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => redraw()).observe(svg);
 
   // ---------------- gestures ----------------
   // mode: null | 'drag' | 'pinch' | 'pan'
-  let g = { mode: null };
+  g = { mode: null };
 
   function showLoupe(p, clientX) {
     const m = metrics();
@@ -288,7 +317,17 @@ export function createTarget(opts) {
     g = { mode: null };
     hideLoupe();
     if (cancelled) {
-      setArrows(items);
+      // put the arrow back without rebuilding the DOM (a finger may still be on it)
+      const el = markers.get(key);
+      const it = items.find((i) => i.key === key);
+      if (el && it) {
+        el.setAttribute('transform', `translate(${it.x} ${it.y})`);
+        el.removeAttribute('opacity');
+        el.style.display = '';
+      } else if (el) {
+        el.remove();
+        markers.delete(key);
+      }
       return;
     }
     if (insideWrap(last.x, last.y)) {
@@ -353,6 +392,7 @@ export function createTarget(opts) {
       const t = e.touches[0];
       g = { mode: 'pan', x: t.clientX, y: t.clientY, cx, cy };
     } else if (e.touches.length === 0) g = { mode: null };
+    afterGesture();
   };
   window.addEventListener('touchmove', onTouchMove, { passive: false });
   window.addEventListener('touchend', onTouchEnd);
@@ -385,6 +425,7 @@ export function createTarget(opts) {
   const onMouseUp = () => {
     if (g.mode === 'drag') endDrag(false);
     else if (g.mode === 'pan') g = { mode: null };
+    afterGesture();
   };
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('mouseup', onMouseUp);
