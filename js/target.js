@@ -106,6 +106,7 @@ export function migrateVegas(ss) {
 }
 
 // ---------------- drawing ----------------
+const MARKER = '#c026ff'; // purple arrow marker
 const ZONE = (k) => (k <= 2 ? '#ffffff' : k <= 4 ? '#1e1e1e' : k <= 6 ? '#27a3dd' : k <= 8 ? '#e5352c' : '#ffe14a');
 
 function drawSpot(g, cx, cy, ringW, minRing) {
@@ -204,12 +205,21 @@ export function createTarget(opts) {
   function markerEl(it) {
     const g = s('g', { 'data-key': it.key, class: 'arrow-marker' });
     if (opts.interactive) g.append(s('circle', { r: markerR * 2.6, fill: 'transparent' })); // big hit area
-    const r = it.small ? markerR * 0.7 : markerR;
-    g.append(s('circle', { r, fill: it.fill || '#111', stroke: it.stroke || '#fff', 'stroke-width': r * 0.28, opacity: it.dim ? 0.55 : 1 }));
-    if (it.label && !it.small) {
-      const t = s('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': r * 1.2, 'font-weight': 700, fill: '#fff', 'font-family': '-apple-system, sans-serif', 'pointer-events': 'none' });
-      t.textContent = it.label;
-      g.append(t);
+    if (it.small) {
+      // summary views: small solid dots
+      const r = markerR * 0.7;
+      g.append(s('circle', { r, fill: it.fill || '#111', stroke: it.stroke || '#fff', 'stroke-width': r * 0.28, opacity: it.dim ? 0.55 : 1 }));
+    } else {
+      // placing arrows: purple ring with a see-through centre, so the hit point stays visible
+      const r = markerR;
+      const col = it.stroke || MARKER;
+      g.append(s('circle', { r, fill: 'none', stroke: col, 'stroke-width': r * 0.34, opacity: it.dim ? 0.55 : 1 }));
+      g.append(s('circle', { r: r * 0.09, fill: col })); // tiny centre dot marks the exact point
+      if (it.label) {
+        const t = s('text', { x: r * 1.15, y: -r * 1.15, 'font-size': r * 1.35, 'font-weight': 800, fill: col, stroke: '#fff', 'stroke-width': r * 0.32, 'paint-order': 'stroke', 'font-family': '-apple-system, sans-serif', 'pointer-events': 'none' });
+        t.textContent = it.label;
+        g.append(t);
+      }
     }
     g.setAttribute('transform', `translate(${it.x} ${it.y})`);
     return g;

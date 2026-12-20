@@ -20,7 +20,15 @@ const innerTen = (ss) => {
   }
   return ss._inner;
 };
-const scoreOf = (ss, a) => scoreAt(lay(ss), a.x, a.y, ss.diameter || 5.5, innerTen(ss));
+// shaft diameter: the arrow set's current value (so editing the set updates scoring)
+export const shaftDiameter = (ss) => {
+  if (ss._dia === undefined) {
+    const set = ss.arrowSetId ? store.find('arrowsets', ss.arrowSetId) : null;
+    Object.defineProperty(ss, '_dia', { value: set?.diameter || ss.diameter || 5.5, writable: true, enumerable: false, configurable: true });
+  }
+  return ss._dia;
+};
+const scoreOf = (ss, a) => scoreAt(lay(ss), a.x, a.y, shaftDiameter(ss), innerTen(ss));
 const endScores = (ss, end) => end.map((a) => ({ ...a, s: scoreOf(ss, a) }));
 const sortDesc = (arr) => [...arr].sort((a, b) => b.s.value - a.s.value || (b.s.label === 'X') - (a.s.label === 'X'));
 const endSum = (ss, end) => end.reduce((t, a) => t + scoreOf(ss, a).value, 0);
@@ -102,14 +110,54 @@ function renderSetup(root, ctx, existing) {
     else fillBows(ss.bowId);
     onChange();
   });
+  // diameter of the selected arrow set (editable here, saved on the set)
+  const diaIn = h('input', { type: 'number', inputmode: 'decimal', step: '0.1', min: 3, max: 12 });
+  const diaField = field('Shaft diameter (mm)', diaIn, 'Used for line cutters: an arrow touching a line scores the higher ring.');
+  const syncDia = () => {
+    const set = store.find('arrowsets', setSel.value);
+    diaField.hidden = !set;
+    if (set) diaIn.value = set.diameter ?? 5.5;
+  };
+  diaIn.addEventListener('change', () => {
+    const set = store.find('arrowsets', setSel.value);
+    const v = num(diaIn.value);
+    if (!set || v == null || v < 3 || v > 12) return toast('Enter a diameter between 3 and 12 mm');
+    store.save('arrowsets', { ...set, diameter: v });
+    delete ss._dia;
+    onChange();
+  });
+  // inline form for a new arrow set
+  const nsName = h('input', { type: 'text', placeholder: 'e.g. X10 470' });
+  const nsCount = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 24, value: 12 });
+  const nsDia = h('input', { type: 'number', inputmode: 'decimal', step: '0.1', min: 3, max: 12, value: 5.5 });
+  const newSetCard = h('div', { class: 'card inset', hidden: true },
+    h('h3', {}, 'New arrow set'),
+    field('Name', nsName),
+    h('div', { class: 'grid2' }, field('Number of arrows', nsCount), field('Shaft diameter (mm)', nsDia)),
+    h('div', { class: 'btn-row' },
+      h('button', { type: 'button', class: 'btn primary', onclick: () => {
+        const nm = nsName.value.trim();
+        const d = num(nsDia.value);
+        if (!nm) return toast('Enter a name');
+        if (d == null || d < 3 || d > 12) return toast('Enter a diameter between 3 and 12 mm');
+        const saved = store.save('arrowsets', { name: nm, count: Math.max(1, Math.min(24, Math.round(num(nsCount.value, 12)))), diameter: d });
+        newSetCard.hidden = true;
+        fillSets(saved.id);
+        delete ss._dia;
+        syncDia();
+        onChange();
+      } }, 'Save arrow set'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { newSetCard.hidden = true; fillSets(ss.arrowSetId); syncDia(); } }, 'Cancel')));
   setSel.addEventListener('change', () => {
-    if (setSel.value !== '__new') return onChange();
-    const n = prompt('Name of the arrow set');
-    if (n && n.trim()) {
-      const c = num(prompt('How many arrows in the set?', '12'), 12);
-      fillSets(store.save('arrowsets', { name: n.trim(), count: Math.max(1, Math.min(24, Math.round(c))), diameter: 5.5 }).id);
-      toast('Arrow set added – shaft diameter can be set under Equipment');
-    } else fillSets(ss.arrowSetId);
+    if (setSel.value === '__new') {
+      newSetCard.hidden = false;
+      nsName.value = '';
+      nsName.focus();
+      return;
+    }
+    newSetCard.hidden = true;
+    delete ss._dia;
+    syncDia();
     onChange();
   });
 
@@ -144,6 +192,7 @@ function renderSetup(root, ctx, existing) {
   if (locked) [face, size].forEach((x) => (x.disabled = true));
   syncTriple();
   syncBowType();
+  syncDia();
   size.addEventListener('change', syncBowType);
 
   const collect = () => {
@@ -181,6 +230,8 @@ function renderSetup(root, ctx, existing) {
       bowTypeField,
       innerHint,
       field('Arrows', setSel),
+      newSetCard,
+      diaField,
       h('label', { class: 'row tight', style: 'gap:12px;margin:4px 0 14px;font-size:15px' }, numbered, h('span', { style: 'flex:1;min-width:0' }, 'Shoot numbered arrows (plot each arrow number)')),
       h('div', { class: 'grid2' }, field('Target face', face), field('Face size', size)),
       h('div', { class: 'grid2' }, field('Arrows per end', perEnd, face.value !== 'full' ? 'Triple face: 1 arrow per spot' : null), field('Distance (m)', distance)),
@@ -268,7 +319,7 @@ function renderScoring(root, ctx, ss) {
     const full = end.length >= ss.perEnd;
     tray.replaceChildren(
       ...(full ? [] : free).map((f) => {
-        const c = h('span', { class: 'chip', style: 'background:#111;color:#fff;border:2px solid #fff;min-width:44px;height:44px;border-radius:50%;touch-action:none;cursor:grab' }, f.label || '➶');
+        const c = h('span', { class: 'chip', style: 'background:transparent;color:#c026ff;border:3px solid #c026ff;min-width:44px;height:44px;border-radius:50%;touch-action:none;cursor:grab;font-weight:800' }, f.label || '➶');
         c.addEventListener('touchstart', (e) => target.dragFromTray(f.key, f.label, e), { passive: false });
         c.addEventListener('mousedown', (e) => target.dragFromTray(f.key, f.label, e));
         return c;
