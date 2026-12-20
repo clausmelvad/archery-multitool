@@ -223,12 +223,7 @@ export function createTarget(opts) {
       const r = (it.diameter || shaftMm()) / 20; // mm diameter → cm radius
       const col = it.stroke || MARKER;
       if (opts.interactive) g.append(s('circle', { r: Math.max(r, px(24)), fill: 'transparent' })); // easy to grab
-      const lw = px(2);
-      g.append(s('circle', { r, fill: 'none', stroke: col, 'stroke-width': lw, opacity: it.dim ? 0.55 : 1 }));
-      // four short ticks around the ring keep a small arrow easy to see when zoomed out
-      const a = r + px(3), b = r + px(10);
-      g.append(s('path', { d: `M${a} 0H${b}M${-a} 0H${-b}M0 ${a}V${b}M0 ${-a}V${-b}`, stroke: col, 'stroke-width': lw, 'stroke-linecap': 'round' }));
-      g.append(s('circle', { r: px(1.3), fill: col })); // exact impact point
+      g.append(s('circle', { r, fill: 'none', stroke: col, 'stroke-width': px(1), opacity: it.dim ? 0.55 : 1 }));
       if (it.label) {
         const o = r + px(8);
         const t = s('text', { x: o, y: -o, 'font-size': px(14), 'font-weight': 800, fill: col, stroke: '#fff', 'stroke-width': px(3), 'paint-order': 'stroke', 'font-family': '-apple-system, sans-serif', 'pointer-events': 'none' });

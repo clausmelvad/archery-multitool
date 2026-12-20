@@ -1,6 +1,6 @@
 // Service worker: caches the app so it works offline.
 // Bump VERSION whenever files change so phones pick up the new version.
-const VERSION = 'amt-v1.3.2';
+const VERSION = 'amt-v1.3.3';
 const ASSETS = [
   './',
   'index.html',
