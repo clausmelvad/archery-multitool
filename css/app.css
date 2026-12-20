@@ -288,3 +288,18 @@ input[type=checkbox] { flex: 0 0 auto; accent-color: var(--accent); }
 .topic-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
 .topic-row input { flex: 1; min-width: 0; }
 .topic-row .icon-btn { width: 40px; height: 40px; font-size: 18px; }
+
+/* ---------- top bar: keep the 3-column layout when a button is hidden ---------- */
+.topbar .icon-btn[hidden] { display: grid !important; visibility: hidden; }
+.topbar .btn-label { display: none; }
+/* home screen: no title in the bar (the big title is on the page) – a labelled button instead */
+.topbar.home { grid-template-columns: 1fr; }
+.topbar.home #backBtn, .topbar.home h1 { display: none !important; }
+.topbar.home #settingsBtn {
+  justify-self: end; width: auto; display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; height: 40px; margin: 4px 0;
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.topbar.home #settingsBtn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.topbar.home .btn-label { display: inline; }
+.hero .version { font-size: 12px; color: var(--muted); margin: 0 0 4px; font-variant-numeric: tabular-nums; }

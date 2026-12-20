@@ -56,16 +56,18 @@ function route() {
   if (!id) {
     backBtn.hidden = true;
     settingsBtn.hidden = false;
+    document.querySelector('.topbar').classList.add('home');
     setTitle('Archery Multitool');
     renderHome();
     return;
   }
+  document.querySelector('.topbar').classList.remove('home');
   backBtn.hidden = false;
   settingsBtn.hidden = id === 'settings' || id === 'equipment';
 
   if (id === 'settings') {
     backBtn.onclick = goBack('');
-    setTitle('Settings');
+    setTitle('Equipment and data');
     renderSettings();
     return;
   }
@@ -90,7 +92,7 @@ function route() {
 // ---------------- home ----------------
 function renderHome() {
   app.append(
-    h('div', { class: 'hero' }, h('h2', {}, 'Archery Multitool'), h('p', {}, 'Your training tools, on your phone.')),
+    h('div', { class: 'hero' }, h('h2', {}, 'Archery Multitool'), h('div', { class: 'version' }, `Version ${APP_VERSION}`), h('p', {}, 'Your training tools, on your phone.')),
     h(
       'div',
       { class: 'tool-grid' },
