@@ -2,7 +2,7 @@ import { h, toast, fmtDate } from '../ui.js';
 import { store } from '../store.js';
 import { createTarget, layout, scoreAt, usesInnerTen, migrateVegas } from '../target.js';
 import { shaftDiameter } from './score.js';
-import { loadPhoto, registerFace, detectArrows, fuse, drawOverlay } from '../vision.js';
+import { loadForScoring, registerFace, findImpacts, combineViews, drawResult as drawFlat } from '../vision2.js';
 
 const COL = 'scoreSessions';
 const MAX_ENDS = 200;
@@ -69,12 +69,18 @@ function renderCapture(root, ctx, ss) {
       btn.disabled = true;
       await new Promise((r) => setTimeout(r, 30));
       try {
-        const photo = await loadPhoto(file);
+        const photo = await loadForScoring(file);
         const reg = registerFace(photo, ss.face, ss.size);
         let cands = [];
-        if (reg.ok) cands = detectArrows(photo, reg, view === 'middle' ? 'front' : view);
-        results[view] = { photo, reg, cands };
-        drawOverlay(canvas, photo, reg, cands);
+        if (reg.ok) {
+          const res = findImpacts(photo, reg, ss.face, ss.size, shaftDiameter(ss));
+          cands = res.impacts;
+          drawFlat(canvas, res); // the face seen straight on, with the shafts found
+        } else {
+          canvas.width = photo.w; canvas.height = photo.h;
+          canvas.getContext('2d').drawImage(photo.canvas, 0, 0);
+        }
+        results[view] = { reg, cands };
         canvas.hidden = false;
         remove.hidden = false;
         btn.textContent = 'Retake';
@@ -117,7 +123,7 @@ function renderCapture(root, ctx, ss) {
   const saveBtn = h('button', { class: 'btn primary block' }, `Save as end ${endNo}`);
   resultBox.append(
     h('div', { class: 'section-title' }, 'Check the result'),
-    h('p', { class: 'small muted', style: 'margin:0 0 8px' }, 'Drag arrows to correct them, drag them off the face to remove, or drag in missing arrows from below. Orange ring = only seen in one photo.'),
+    h('p', { class: 'small muted', style: 'margin:0 0 8px' }, 'Drag arrows to correct them, drag them off the face to remove, or drag in missing arrows from below. Orange ring = seen in only one photo – check these first.'),
     target.el, tray, chips, saveBtn,
   );
 
@@ -129,7 +135,7 @@ function renderCapture(root, ctx, ss) {
     }
     if (edited && !confirm('Update the arrows from the photos? Your manual corrections will be replaced.')) return;
     edited = false;
-    const fused = fuse(ok.map(([, r]) => r.cands), L, perEnd);
+    const fused = combineViews(Object.fromEntries(ok.map(([v, r]) => [v, r.cands])), L, perEnd);
     arrows = fused.map((f, i) => ({ key: 'a' + i, x: f.x, y: f.y, seen: f.seenIn }));
     const first = resultBox.hidden;
     resultBox.hidden = false;
@@ -189,7 +195,7 @@ function renderCapture(root, ctx, ss) {
       h('strong', {}, 'How to take the photos'),
       h('ul', { style: 'margin:6px 0 0;padding-left:18px' },
         h('li', {}, 'Leave the arrows in the target.'),
-        h('li', {}, 'Take three photos: from the left, the middle and the right. Left and right show where the shafts enter the paper; the middle photo shows roughly where the arrows are.'),
+        h('li', {}, 'Take three photos: from the left, the middle and the right. Left and right are the most precise; an arrow seen in two or three photos is the most reliable.'),
         h('li', {}, 'Get the whole face (all spots) in the photo and fill the frame. Hold the phone upright.'),
         h('li', {}, 'Avoid strong shadows and glare.'))),
     slots,

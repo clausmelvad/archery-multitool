@@ -17,7 +17,7 @@ A mobile-first web app (PWA) for archers. Open it in Safari on the iPhone and ch
 8. **FOC Calculator** – front of centre with a measuring figure and recommended ranges.
 9. **Group Tuning** – Entry and Results tabs; per-setting n, standard deviation, average and median.
 11. **Feedback** – suggest a feature or report a bug; opens a pre-filled GitHub issue in this repository (no keys stored in the app).
-10. **Auto Scoring (beta)** – photograph the target from the left, right, above and below (front optional). `js/vision.js` finds the face from the ring colours (perspective from two concentric ring ellipses), finds the shafts as straight lines pointing at their vanishing point, and combines the impacts from all photos. The archer checks and adjusts the arrows before the end is saved to Score Logger. Runs entirely on the phone.
+10. **Auto Scoring (beta)** – photograph the target from the left, middle and right. `js/vision.js` finds the face from its rings (perspective from two concentric ring ellipses); `js/vision2.js` flattens each photo to a straight-on view, finds shafts as pairs of long parallel edges with wood/carbon between them (old holes and printed lines are rejected), follows each shaft to where it enters the paper, and combines the three photos. Tested on 21 real indoor ends (40 cm face): 40/63 arrows exact, 55/63 within one ring. The archer checks the arrows before saving.
 
 ## Data and privacy
 
