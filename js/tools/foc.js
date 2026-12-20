@@ -18,40 +18,36 @@ const FIGURE = `
     <marker id="foc-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" fill="currentColor"/></marker>
   </defs>
   <g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.9">
-    <!-- L dimension -->
-    <line x1="30" y1="22" x2="30" y2="70" stroke-dasharray="3 3"/>
-    <line x1="302" y1="22" x2="302" y2="70" stroke-dasharray="3 3"/>
-    <line x1="32" y1="30" x2="300" y2="30" marker-start="url(#foc-ar)" marker-end="url(#foc-ar)"/>
-    <!-- L/2 -->
-    <line x1="166" y1="56" x2="166" y2="96" stroke-dasharray="2 3" opacity="0.6"/>
-    <!-- B dimension -->
-    <line x1="30" y1="96" x2="30" y2="140" stroke-dasharray="3 3"/>
+    <line x1="22" y1="22" x2="22" y2="72" stroke-dasharray="3 3"/>
+    <line x1="302" y1="22" x2="302" y2="72" stroke-dasharray="3 3"/>
+    <line x1="24" y1="30" x2="300" y2="30" marker-start="url(#foc-ar)" marker-end="url(#foc-ar)"/>
+    <line x1="162" y1="56" x2="162" y2="96" stroke-dasharray="2 3" opacity="0.6"/>
+    <line x1="22" y1="127" x2="22" y2="140" stroke-dasharray="3 3"/>
     <line x1="203" y1="104" x2="203" y2="140" stroke-dasharray="3 3"/>
-    <line x1="32" y1="132" x2="201" y2="132" marker-start="url(#foc-ar)" marker-end="url(#foc-ar)"/>
+    <line x1="24" y1="132" x2="201" y2="132" marker-start="url(#foc-ar)" marker-end="url(#foc-ar)"/>
   </g>
-  <text x="166" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">L = arrow length</text>
-  <text x="166" y="52" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.75">L/2</text>
-  <text x="116" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">B = balance point</text>
+  <text x="162" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">L = arrow length</text>
+  <text x="162" y="52" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.75">L/2</text>
+  <text x="112" y="152" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">B = balance point</text>
   <!-- shaft -->
-  <rect x="30" y="78" width="272" height="6" rx="2" fill="#2b2f36" stroke="#8a929c" stroke-width="0.8"/>
-  <!-- nock with throat -->
-  <path d="M30 76 h-14 l-6 -4 v18 l6 -4 h14 z" fill="#f2c230"/>
-  <path d="M10 76.5 L30 81 L10 85.5" fill="none" stroke="#14181d" stroke-width="1.5"/>
-  <circle cx="30" cy="81" r="2.4" fill="#e5483f"/>
-  <!-- vanes -->
-  <path d="M44 78 q14 -14 40 -10 l0 10 z" fill="#3d8fe0"/>
-  <path d="M44 84 q14 14 40 10 l0 -10 z" fill="#3d8fe0"/>
-  <!-- insert + point (not part of L) -->
-  <rect x="302" y="78.5" width="18" height="5" fill="#9aa7b4"/>
-  <path d="M320 77 L340 81 L320 85 z" fill="#c9d1d9"/>
-  <!-- balance fulcrum -->
+  <rect x="29" y="78" width="273" height="6" rx="1" fill="#2b2f36" stroke="#8a929c" stroke-width="0.8"/>
+  <!-- vanes: tall end towards the nock, sloping down towards the point -->
+  <path d="M40 78 L42 63 Q58 64 86 78 Z" fill="#3d8fe0"/>
+  <path d="M40 84 L42 99 Q58 98 86 84 Z" fill="#3d8fe0"/>
+  <!-- nock: body on the shaft end with two ears and the string slot; the throat is the bottom of the slot -->
+  <path d="M31 76.5 H19 Q12 76.5 11 79.2 H22 V82.8 H11 Q12 85.5 19 85.5 H31 Z" fill="#f2c230" stroke="#b8901c" stroke-width="0.6"/>
+  <circle cx="22" cy="81" r="2" fill="#e5483f"/>
+  <!-- target point (bullet shape) -->
+  <path d="M302 78 H316 Q331 78 338 81 Q331 84 316 84 H302 Z" fill="#c9d1d9" stroke="#8a929c" stroke-width="0.8"/>
+  <line x1="316" y1="78" x2="316" y2="84" stroke="#8a929c" stroke-width="0.6"/>
+  <!-- balance point -->
   <path d="M203 85 L195 104 H211 Z" fill="#3fb874"/>
-  <!-- labels on the arrow -->
-  <text x="22" y="108" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">nock</text>
-  <text x="22" y="119" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">throat</text>
-  <text x="311" y="102" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">end of</text>
-  <text x="311" y="113" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">shaft</text>
-  <text x="330" y="70" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">point</text>
+  <text x="22" y="102" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">nock</text>
+  <text x="22" y="113" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">throat</text>
+  <text x="302" y="102" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">end of</text>
+  <text x="302" y="113" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">shaft</text>
+  <text x="326" y="70" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">point</text>
+  <text x="62" y="58" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.85">vanes</text>
 </svg>`;
 
 export default {
