@@ -248,7 +248,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .beta { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em;
   background: #ff9f1a; color: #2a1700; vertical-align: middle; }
 .beta-card { border-color: #ff9f1a; }
-.photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.photo-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .photo-grid .card { margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
 .photo-grid .btn { width: 100%; }
 .photo-slot .btn.small { min-height: 40px; }

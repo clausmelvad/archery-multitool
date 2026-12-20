@@ -9,10 +9,8 @@ const MAX_ENDS = 200;
 
 const VIEWS = [
   ['left', 'Left', 'Stand about 1 m to the left of the face and aim at its centre.'],
+  ['middle', 'Middle', 'Straight in front of the face, about 1 m away.'],
   ['right', 'Right', 'Stand about 1 m to the right and aim at the centre.'],
-  ['above', 'Above', 'Hold the phone high, above the face, tilted down at the centre.'],
-  ['below', 'Below', 'Hold the phone low, below the face, tilted up at the centre.'],
-  ['front', 'Front', 'Straight in front. Optional – helps with arrows near the centre.'],
 ];
 
 const icon = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.6"/><circle cx="12" cy="12.5" r="1" fill="currentColor"/></svg>`;
@@ -60,7 +58,7 @@ function renderCapture(root, ctx, ss) {
     const input = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
     const canvas = h('canvas', { class: 'photo-canvas', hidden: true });
     const status = h('div', { class: 'small muted' }, hint);
-    const btn = h('button', { class: `btn small ${view === 'front' ? '' : 'primary'}`, onclick: () => input.click() }, 'Take photo');
+    const btn = h('button', { class: 'btn small primary', onclick: () => input.click() }, 'Take photo');
     const remove = h('button', { class: 'btn small ghost', hidden: true, onclick: () => { delete results[view]; canvas.hidden = true; remove.hidden = true; btn.textContent = 'Take photo'; status.className = 'small muted'; status.textContent = hint; recompute(); } }, 'Remove');
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
@@ -74,7 +72,7 @@ function renderCapture(root, ctx, ss) {
         const photo = await loadPhoto(file);
         const reg = registerFace(photo, ss.face, ss.size);
         let cands = [];
-        if (reg.ok) cands = detectArrows(photo, reg, view);
+        if (reg.ok) cands = detectArrows(photo, reg, view === 'middle' ? 'front' : view);
         results[view] = { photo, reg, cands };
         drawOverlay(canvas, photo, reg, cands);
         canvas.hidden = false;
@@ -191,7 +189,7 @@ function renderCapture(root, ctx, ss) {
       h('strong', {}, 'How to take the photos'),
       h('ul', { style: 'margin:6px 0 0;padding-left:18px' },
         h('li', {}, 'Leave the arrows in the target.'),
-        h('li', {}, 'Take the four side photos (left, right, above, below). More photos = better result. Two (left + right) is the minimum.'),
+        h('li', {}, 'Take three photos: from the left, the middle and the right. Left and right show where the shafts enter the paper; the middle photo shows roughly where the arrows are.'),
         h('li', {}, 'Get the whole face (all spots) in the photo and fill the frame. Hold the phone upright.'),
         h('li', {}, 'Avoid strong shadows and glare.'))),
     slots,
