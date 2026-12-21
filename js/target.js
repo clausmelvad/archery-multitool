@@ -264,8 +264,8 @@ export function createTarget(opts) {
     for (const a of list) {
       const r = 5 / k;
       avgG.append(
-        s('circle', { cx: a.x, cy: a.y, r: r * 2.2, fill: 'none', stroke: '#39ff14', 'stroke-width': 1.5 / k, opacity: 0.7 }),
-        s('circle', { cx: a.x, cy: a.y, r, fill: '#39ff14', stroke: '#000', 'stroke-width': 1.2 / k }),
+        s('circle', { cx: a.x, cy: a.y, r: r * 2.2, fill: 'none', stroke: a.color || '#39ff14', 'stroke-width': 1.5 / k, opacity: 0.7 }),
+        s('circle', { cx: a.x, cy: a.y, r, fill: a.color || '#39ff14', stroke: '#000', 'stroke-width': 1.2 / k }),
       );
     }
   }
