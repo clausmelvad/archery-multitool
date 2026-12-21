@@ -1,6 +1,6 @@
 import { h, toast, todayISO, fmtDate, num, fmt, mean, field, select, confirmDelete } from '../ui.js';
 import { store } from '../store.js';
-import { createTarget, layout, scoreAt, nearestSpot, usesInnerTen, migrateVegas, FACE_TYPES, FACE_SIZES } from '../target.js';
+import { createTarget, layout, scoreAt, nearestSpot, usesInnerTen, migrateVegas, ringColor, FACE_TYPES, FACE_SIZES } from '../target.js';
 
 const COL = 'scoreSessions';
 const MAX_ENDS = 200;
@@ -64,11 +64,28 @@ function renderList(root, ctx) {
   );
 }
 
-function renderSetup(root, ctx, existing) {
-  const ss = existing || {
+// A new session starts with the setup of the most recent session (same bow, arrows, face,
+// distance, weather …) – archers often shoot several sessions in a row under the same conditions.
+function newSessionFromLast() {
+  const fresh = {
     name: '', date: todayISO(), bowId: '', arrowSetId: '', numbered: false, perEnd: 6,
     face: 'full', size: 122, distance: 70, weather: WEATHER[0], wind: WIND[0], ends: [[]], current: 0, layoutVersion: 2,
   };
+  const last = store.list(COL).sort((a, b) => (b.created || '').localeCompare(a.created || ''))[0];
+  if (!last) return fresh;
+  const keep = ['bowId', 'arrowSetId', 'numbered', 'perEnd', 'face', 'size', 'distance', 'weather', 'wind', 'diameter', 'arrowCount'];
+  for (const k of keep) if (last[k] !== undefined && last[k] !== '') fresh[k] = last[k];
+  // equipment that has been deleted since is not carried over
+  if (fresh.bowId && !store.find('bows', fresh.bowId)) fresh.bowId = '';
+  if (fresh.arrowSetId && !store.find('arrowsets', fresh.arrowSetId)) fresh.arrowSetId = '';
+  // keep a name the archer typed; an automatic "70 m · 20 Dec 2026" name gets today's date instead
+  if (last.name && last.name !== `${last.distance} m · ${fmtDate(last.date)}`) fresh.name = last.name;
+  fresh.fromLast = true;
+  return fresh;
+}
+
+function renderSetup(root, ctx, existing) {
+  const ss = existing || newSessionFromLast();
   const locked = existing && arrowCount(existing) > 0; // face geometry can't change once arrows are placed
 
   const name = h('input', { type: 'text', value: ss.name, placeholder: 'e.g. 70 m practice' });
@@ -223,6 +240,7 @@ function renderSetup(root, ctx, existing) {
   name.addEventListener('input', onChange);
 
   root.append(
+    ss.fromLast ? h('p', { class: 'muted small', style: 'margin:0 2px 10px' }, 'Set up like your last session – just change what is different today.') : '',
     h('div', { class: 'card' },
       field('Session name', name),
       field('Date', date),
@@ -243,6 +261,7 @@ function renderSetup(root, ctx, existing) {
       ? h('a', { class: 'btn primary block', href: `#/score/${ss.id}` }, 'Back to scoring')
       : h('button', { class: 'btn primary block', onclick: () => {
           collect();
+          delete ss.fromLast;
           if (!ss.name) ss.name = `${ss.distance} m · ${fmtDate(ss.date)}`;
           const saved = save(ss);
           ctx.navigate(`score/${saved.id}`, { replace: true });
@@ -319,7 +338,7 @@ function renderScoring(root, ctx, ss) {
     const full = end.length >= ss.perEnd;
     tray.replaceChildren(
       ...(full ? [] : free).map((f) => {
-        const c = h('span', { class: 'chip', style: 'background:transparent;color:#c026ff;border:3px solid #c026ff;min-width:44px;height:44px;border-radius:50%;touch-action:none;cursor:grab;font-weight:800' }, f.label || '➶');
+        const c = h('span', { class: 'chip', style: `background:transparent;color:${ringColor()};border:3px solid ${ringColor()};min-width:44px;height:44px;border-radius:50%;touch-action:none;cursor:grab;font-weight:800` }, f.label || '➶');
         c.addEventListener('touchstart', (e) => target.dragFromTray(f.key, f.label, e), { passive: false });
         c.addEventListener('mousedown', (e) => target.dragFromTray(f.key, f.label, e));
         return c;

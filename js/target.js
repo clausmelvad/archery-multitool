@@ -106,7 +106,20 @@ export function migrateVegas(ss) {
 }
 
 // ---------------- drawing ----------------
-const MARKER = '#c026ff'; // purple arrow marker
+// Colour of the arrow ring when placing arrows (Settings → Arrow ring colour)
+export const RING_COLORS = [
+  ['#ff00ff', 'Magenta'], ['#9d2bff', 'Purple'], ['#00e5ff', 'Cyan'], ['#39ff14', 'Lime'],
+  ['#ff8c00', 'Orange'], ['#ffffff', 'White'], ['#000000', 'Black'],
+];
+export const DEFAULT_RING = '#ff00ff';
+export function ringColor() {
+  try {
+    const v = JSON.parse(localStorage.getItem('amt:ringColor'));
+    return /^#[0-9a-f]{6}$/i.test(v || '') ? v : DEFAULT_RING;
+  } catch {
+    return DEFAULT_RING;
+  }
+}
 const ZONE = (k) => (k <= 2 ? '#ffffff' : k <= 4 ? '#1e1e1e' : k <= 6 ? '#27a3dd' : k <= 8 ? '#e5352c' : '#ffe14a');
 
 function drawSpot(g, cx, cy, ringW, minRing) {
@@ -221,7 +234,7 @@ export function createTarget(opts) {
     } else {
       // placing arrows: purple ring = the arrow shaft at true size, centre see-through
       const r = (it.diameter || shaftMm()) / 20; // mm diameter → cm radius
-      const col = it.stroke || MARKER;
+      const col = it.stroke || ringColor();
       if (opts.interactive) g.append(s('circle', { r: Math.max(r, px(24)), fill: 'transparent' })); // easy to grab
       g.append(s('circle', { r, fill: 'none', stroke: col, 'stroke-width': px(1), opacity: it.dim ? 0.55 : 1 }));
       if (it.label) {
