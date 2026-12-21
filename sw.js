@@ -1,6 +1,6 @@
 // Service worker: caches the app so it works offline.
 // Bump VERSION whenever files change so phones pick up the new version.
-const VERSION = 'amt-v1.5.0';
+const VERSION = 'amt-v1.6.0';
 const ASSETS = [
   './',
   'index.html',
@@ -12,6 +12,8 @@ const ASSETS = [
   'js/audio.js',
   'js/target.js',
   'js/tools/score.js',
+  'js/tools/analyze.js',
+  'js/tools/bowsettings.js',
   'js/tools/journal.js',
   'js/tools/shot-timer.js',
   'js/tools/spt.js',
