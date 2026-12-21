@@ -1,6 +1,6 @@
 import { h, toast, fmtDate } from '../ui.js';
 import { store } from '../store.js';
-import { createTarget, layout, scoreAt, usesInnerTen, migrateVegas } from '../target.js';
+import { createTarget, layout, scoreAt, usesInnerTen, migrateVegas, ringColor } from '../target.js';
 import { shaftDiameter } from './score.js';
 import { loadForScoring, registerFace, findImpacts, combineViews, drawResult as drawFlat } from '../vision2.js';
 
@@ -152,7 +152,7 @@ function renderCapture(root, ctx, ss) {
     const free = perEnd - arrows.length;
     tray.replaceChildren(...Array.from({ length: Math.max(0, free) }, (_, i) => {
       const key = 'm' + Date.now().toString(36) + i;
-      const c = h('span', { class: 'chip', style: 'background:transparent;color:#c026ff;border:3px solid #c026ff;min-width:44px;height:44px;border-radius:50%;touch-action:none;font-weight:800' }, '➶');
+      const c = h('span', { class: 'chip', style: `background:transparent;color:${ringColor()};border:3px solid ${ringColor()};min-width:44px;height:44px;border-radius:50%;touch-action:none;font-weight:800` }, '➶');
       c.addEventListener('touchstart', (e) => target.dragFromTray(key, '', e), { passive: false });
       c.addEventListener('mousedown', (e) => target.dragFromTray(key, '', e));
       return c;

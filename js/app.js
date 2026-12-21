@@ -1,6 +1,7 @@
 import { h, toast, confirmDelete, field, num } from './ui.js';
 import { store } from './store.js';
 import { BOW_TYPES } from './tools/score.js';
+import { RING_COLORS, DEFAULT_RING, ringColor } from './target.js';
 
 import score from './tools/score.js';
 import journal from './tools/journal.js';
@@ -67,7 +68,7 @@ function route() {
 
   if (id === 'settings') {
     backBtn.onclick = goBack('');
-    setTitle('Equipment and data');
+    setTitle('Settings');
     renderSettings();
     return;
   }
@@ -154,9 +155,12 @@ function renderSettings() {
     h('div', { class: 'section-title' }, 'Equipment'),
     h('ul', { class: 'list' },
       h('li', {}, h('a', { href: '#/equipment' },
-        h('div', { class: 'main' }, h('strong', {}, 'Bows and arrows'), h('small', {}, `${store.list('bows').length} bows · ${store.list('arrowsets').length} arrow sets`)),
+        h('div', { class: 'main' }, h('strong', {}, 'Bows and arrows'), h('small', {}, `${store.list('bows').length} ${store.list('bows').length === 1 ? 'bow' : 'bows'} · ${store.list('arrowsets').length} ${store.list('arrowsets').length === 1 ? 'arrow set' : 'arrow sets'}`)),
         h('span', { class: 'chev' }, '›'))),
     ),
+
+    h('div', { class: 'section-title' }, 'Score Logger'),
+    ringColorCard(),
 
     h('div', { class: 'section-title' }, 'Your data'),
     h('div', { class: 'card' },
@@ -181,6 +185,31 @@ function renderSettings() {
     ),
     h('p', { class: 'muted small center' }, `Archery Multitool v${APP_VERSION}`),
   );
+}
+
+function ringColorCard() {
+  const card = h('div', { class: 'card' });
+  const draw = () => {
+    const cur = ringColor();
+    const custom = h('input', { type: 'color', value: cur, 'aria-label': 'Custom colour', class: 'color-input' });
+    custom.addEventListener('input', () => { store.set('ringColor', custom.value); draw(); });
+    card.replaceChildren(
+      h('h3', {}, 'Arrow ring colour'),
+      h('p', { class: 'muted small', style: 'margin:-4px 0 10px' }, 'The ring that marks each arrow on the target face when scoring.'),
+      h('div', { class: 'swatches' },
+        RING_COLORS.map(([c, name]) => h('button', {
+          type: 'button', class: 'swatch' + (c.toLowerCase() === cur.toLowerCase() ? ' on' : ''), title: name, 'aria-label': name,
+          style: `--sw:${c}`, onclick: () => { store.set('ringColor', c); draw(); },
+        })),
+        h('label', { class: 'swatch custom', title: 'Custom colour' }, custom)),
+      h('div', { class: 'ring-preview' },
+        h('span', { class: 'muted small' }, 'Preview'),
+        h('span', { html: `<svg viewBox="0 0 120 44" width="120" height="44"><rect width="120" height="44" rx="8" fill="#ffe14a"/><rect x="60" width="60" height="44" fill="#e5352c"/><circle cx="60" cy="22" r="11" fill="none" stroke="${cur}" stroke-width="2.5"/></svg>` }),
+        cur.toLowerCase() !== DEFAULT_RING ? h('button', { class: 'btn small ghost', onclick: () => { store.set('ringColor', DEFAULT_RING); draw(); } }, 'Reset') : ''),
+    );
+  };
+  draw();
+  return card;
 }
 
 async function exportBackup() {
