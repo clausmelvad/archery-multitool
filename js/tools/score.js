@@ -1,6 +1,7 @@
-import { h, toast, todayISO, fmtDate, num, fmt, mean, field, select, confirmDelete } from '../ui.js';
+import { h, toast, todayISO, fmtDate, num, fmt, mean, field, select, confirmDelete, seg } from '../ui.js';
 import { store } from '../store.js';
 import { createTarget, layout, scoreAt, nearestSpot, usesInnerTen, migrateVegas, ringColor, FACE_TYPES, FACE_SIZES } from '../target.js';
+import { renderTune, tuneText, tuneFromLast } from './bowsettings.js';
 
 const COL = 'scoreSessions';
 const MAX_ENDS = 200;
@@ -11,7 +12,7 @@ const icon = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke
 
 // ---------- helpers ----------
 export const BOW_TYPES = [['recurve', 'Recurve'], ['compound', 'Compound'], ['barebow', 'Barebow'], ['traditional', 'Traditional'], ['longbow', 'Longbow']];
-const lay = (ss) => layout(ss.face, ss.size);
+export const lay = (ss) => layout(ss.face, ss.size);
 // compound + indoor face: only the inner 10 counts (cached per session object)
 const innerTen = (ss) => {
   if (ss._inner === undefined) {
@@ -28,14 +29,14 @@ export const shaftDiameter = (ss) => {
   }
   return ss._dia;
 };
-const scoreOf = (ss, a) => scoreAt(lay(ss), a.x, a.y, shaftDiameter(ss), innerTen(ss));
+export const scoreOf = (ss, a) => scoreAt(lay(ss), a.x, a.y, shaftDiameter(ss), innerTen(ss));
 const endScores = (ss, end) => end.map((a) => ({ ...a, s: scoreOf(ss, a) }));
 const sortDesc = (arr) => [...arr].sort((a, b) => b.s.value - a.s.value || (b.s.label === 'X') - (a.s.label === 'X'));
 const endSum = (ss, end) => end.reduce((t, a) => t + scoreOf(ss, a).value, 0);
-const sessionTotal = (ss) => ss.ends.reduce((t, e) => t + endSum(ss, e), 0);
-const arrowCount = (ss) => ss.ends.reduce((t, e) => t + e.length, 0);
+export const sessionTotal = (ss) => ss.ends.reduce((t, e) => t + endSum(ss, e), 0);
+export const arrowCount = (ss) => ss.ends.reduce((t, e) => t + e.length, 0);
 const chip = (label, extra = '') => h('span', { class: `chip s-${label.toLowerCase()} ${extra}` }, label);
-const faceText = (ss) => `${ss.size} cm ${ss.face === 'full' ? 'face' : ss.face === 'vertical' ? 'vertical triple' : 'Vegas triple'}`;
+export const faceText = (ss) => `${ss.size} cm ${ss.face === 'full' ? 'face' : ss.face === 'vertical' ? 'vertical triple' : 'Vegas triple'}`;
 
 function getSession(id) {
   const ss = store.find(COL, id);
@@ -45,23 +46,65 @@ function getSession(id) {
   return ss;
 }
 const save = (ss) => store.save(COL, ss);
+export const avgPerArrow = (ss) => { const n = arrowCount(ss); return n ? sessionTotal(ss) / n : null; };
+export const bowTypeOf = (ss) => (ss.bowId ? store.find('bows', ss.bowId)?.type : null) || 'recurve';
+
+/**
+ * Every scored arrow of a session, end by end, with its position relative to the centre of the
+ * spot it hit, in ring widths (so faces of different sizes can be compared): nx > 0 is right, ny > 0 is low.
+ */
+export function scoredEnds(ss) {
+  const L = lay(ss);
+  return ss.ends.filter((e) => e.length).map((e) => e.map((a) => {
+    const sc = scoreOf(ss, a);
+    const sp = L.spots[sc.spot];
+    return { x: a.x, y: a.y, n: a.n, s: sc, spot: sc.spot, nx: (a.x - sp.x) / L.ringW, ny: (a.y - sp.y) / L.ringW };
+  }));
+}
+
+// unsaved new session while its bow settings page is open
+let draft = null;
 
 // ---------- views ----------
 function renderList(root, ctx) {
+  draft = null;
   const sessions = store.list(COL);
+  const listBox = h('div');
+  const sorters = {
+    date: (a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || '').localeCompare(a.created || ''),
+    name: (a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base', numeric: true }) || sorters.date(a, b),
+    avg: (a, b) => (avgPerArrow(b) ?? -1) - (avgPerArrow(a) ?? -1) || sorters.date(a, b),
+  };
+  const draw = (by) => {
+    const list = [...sessions].sort(sorters[by] || sorters.date);
+    listBox.replaceChildren(h('ul', { class: 'list' }, list.map((ss) => {
+      const n = arrowCount(ss);
+      return h('li', {}, h('a', { href: `#/score/${ss.id}${ss.done ? '/summary' : ''}` },
+        h('div', { class: 'main' },
+          h('strong', {}, ss.name || 'Session'),
+          h('small', {}, [fmtDate(ss.date), `${ss.distance} m`, faceText(ss)].filter(Boolean).join(' · '))),
+        h('div', { class: 'side' }, h('b', {}, sessionTotal(ss)),
+          h('div', { class: 'small muted' }, n ? `${n} arrows · ${fmt(sessionTotal(ss) / n, 2)}` : '0 arrows')),
+        h('span', { class: 'chev' }, '›')));
+    })));
+  };
+  const sortBy = store.get('scoreSort', 'date');
   root.append(
     h('a', { class: 'btn primary block', href: '#/score/new' }, '+ New session'),
+    sessions.length > 1 ? h('a', { class: 'btn block', style: 'margin-top:8px', href: '#/analyze' }, '📈 Analyze sessions') : '',
     h('div', { class: 'section-title' }, 'Sessions'),
-    sessions.length
-      ? h('ul', { class: 'list' }, sessions.map((ss) =>
-          h('li', {}, h('a', { href: `#/score/${ss.id}${ss.done ? '/summary' : ''}` },
-            h('div', { class: 'main' },
-              h('strong', {}, ss.name || 'Session'),
-              h('small', {}, [fmtDate(ss.date), `${ss.distance} m`, faceText(ss)].filter(Boolean).join(' · '))),
-            h('div', { class: 'side' }, h('b', {}, sessionTotal(ss)), h('div', { class: 'small muted' }, `${arrowCount(ss)} arrows`)),
-            h('span', { class: 'chev' }, '›')))))
-      : h('div', { class: 'empty card' }, 'No sessions yet. Start one and drag your arrows onto the target face.'),
   );
+  if (!sessions.length) {
+    root.append(h('div', { class: 'empty card' }, 'No sessions yet. Start one and drag your arrows onto the target face.'));
+    return;
+  }
+  root.append(
+    h('div', { class: 'row tight', style: 'gap:8px;align-items:center;margin-bottom:2px' },
+      h('span', { class: 'small muted' }, 'Sort by'),
+      h('div', { style: 'flex:1' }, seg([['date', 'Date'], ['name', 'Name'], ['avg', 'Score / arrow']], sortBy, (v) => { store.set('scoreSort', v); draw(v); }))),
+    listBox,
+  );
+  draw(sortBy);
 }
 
 // A new session starts with the setup of the most recent session (same bow, arrows, face,
@@ -80,12 +123,14 @@ function newSessionFromLast() {
   if (fresh.arrowSetId && !store.find('arrowsets', fresh.arrowSetId)) fresh.arrowSetId = '';
   // keep a name the archer typed; an automatic "70 m · 20 Dec 2026" name gets today's date instead
   if (last.name && last.name !== `${last.distance} m · ${fmtDate(last.date)}`) fresh.name = last.name;
+  fresh.tune = tuneFromLast(fresh.bowId);
   fresh.fromLast = true;
   return fresh;
 }
 
 function renderSetup(root, ctx, existing) {
-  const ss = existing || newSessionFromLast();
+  const ss = existing || draft || newSessionFromLast();
+  if (!existing) draft = ss;
   const locked = existing && arrowCount(existing) > 0; // face geometry can't change once arrows are placed
 
   const name = h('input', { type: 'text', value: ss.name, placeholder: 'e.g. 70 m practice' });
@@ -106,6 +151,16 @@ function renderSetup(root, ctx, existing) {
   const bowType = h('select', {}, BOW_TYPES.map(([v, t]) => h('option', { value: v }, t)));
   const bowTypeField = field('Bow type', bowType);
   const innerHint = h('p', { class: 'muted small', style: 'margin:-4px 0 10px' });
+  const tuneLine = h('small');
+  const tuneBtn = h('ul', { class: 'list', style: 'margin:0 0 14px' }, h('li', {}, h('a', { href: 'javascript:void 0', onclick: () => {
+    if (!store.find('bows', bowSel.value)) return toast('Select a bow first');
+    collect();
+    ctx.navigate(existing ? `score/${ss.id}/bow` : 'score/new/bow');
+  } }, h('div', { class: 'main' }, h('strong', {}, 'Bow settings'), tuneLine), h('span', { class: 'chev' }, '›'))));
+  const syncTune = () => {
+    const bow = store.find('bows', bowSel.value);
+    tuneLine.textContent = !bow ? 'Select a bow first' : tuneText(ss.tune, bow.type || 'recurve') || 'Sight, stabilizers, weights – tap to add';
+  };
   const syncBowType = () => {
     const bow = store.find('bows', bowSel.value);
     bowTypeField.hidden = !bow;
@@ -119,7 +174,11 @@ function renderSetup(root, ctx, existing) {
     delete ss._inner;
     syncBowType();
   });
-  bowSel.addEventListener('change', () => { delete ss._inner; setTimeout(syncBowType); });
+  bowSel.addEventListener('change', () => { delete ss._inner; setTimeout(() => { syncBowType(); syncTune(); }); });
+  bowSel.addEventListener('change', () => {
+    if (existing || ss.tuneEdited || bowSel.value === '__new') return;
+    ss.tune = tuneFromLast(bowSel.value);
+  });
   bowSel.addEventListener('change', () => {
     if (bowSel.value !== '__new') return onChange();
     const n = prompt('Name of the bow');
@@ -209,6 +268,7 @@ function renderSetup(root, ctx, existing) {
   if (locked) [face, size].forEach((x) => (x.disabled = true));
   syncTriple();
   syncBowType();
+  syncTune();
   syncDia();
   size.addEventListener('change', syncBowType);
 
@@ -247,6 +307,7 @@ function renderSetup(root, ctx, existing) {
       field('Bow', bowSel),
       bowTypeField,
       innerHint,
+      tuneBtn,
       field('Arrows', setSel),
       newSetCard,
       diaField,
@@ -262,6 +323,8 @@ function renderSetup(root, ctx, existing) {
       : h('button', { class: 'btn primary block', onclick: () => {
           collect();
           delete ss.fromLast;
+          delete ss.tuneEdited;
+          draft = null;
           if (!ss.name) ss.name = `${ss.distance} m · ${fmtDate(ss.date)}`;
           const saved = save(ss);
           ctx.navigate(`score/${saved.id}`, { replace: true });
@@ -427,6 +490,9 @@ function renderSummary(root, ctx, ss) {
   root.append(
     h('p', { class: 'muted small', style: 'margin:0 0 10px' },
       [fmtDate(ss.date), `${ss.distance} m`, faceText(ss), bow?.name, set?.name, ss.weather, ss.wind && `wind ${ss.wind.toLowerCase()}`].filter(Boolean).join(' · ')),
+    bow && tuneText(ss.tune, bow.type || 'recurve')
+      ? h('p', { class: 'small', style: 'margin:-4px 0 10px' }, h('span', { class: 'muted' }, 'Bow settings: '), tuneText(ss.tune, bow.type || 'recurve'))
+      : '',
     h('div', { class: 'stats' },
       stat(total, 'Total'),
       stat(all.length ? fmt(total / all.length, 2) : '–', 'Avg / arrow'),
@@ -520,6 +586,11 @@ export default {
   render(root, [sub, view], ctx) {
     if (!sub) return renderList(root, ctx);
     if (sub === 'new') {
+      if (view === 'bow') {
+        ctx.setTitle('Bow settings');
+        if (!draft) { ctx.navigate('score/new', { replace: true }); return; }
+        return renderTune(root, draft, () => {}, '#/score/new');
+      }
       ctx.setTitle('New session');
       return renderSetup(root, ctx, null);
     }
@@ -532,6 +603,11 @@ export default {
       ctx.setTitle('Session details');
       ctx.setBack(`score/${ss.id}${ss.done ? '/summary' : ''}`);
       return renderSetup(root, ctx, ss);
+    }
+    if (view === 'bow') {
+      ctx.setTitle('Bow settings');
+      ctx.setBack(`score/${ss.id}/setup`);
+      return renderTune(root, ss, () => { delete ss.tuneEdited; save(ss); }, `#/score/${ss.id}/setup`);
     }
     if (view === 'summary') return renderSummary(root, ctx, ss);
     return renderScoring(root, ctx, ss);

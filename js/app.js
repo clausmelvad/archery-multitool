@@ -4,6 +4,7 @@ import { BOW_TYPES } from './tools/score.js';
 import { RING_COLORS, DEFAULT_RING, ringColor } from './target.js';
 
 import score from './tools/score.js';
+import analyze from './tools/analyze.js';
 import journal from './tools/journal.js';
 import shotTimer from './tools/shot-timer.js';
 import spt from './tools/spt.js';
@@ -19,7 +20,7 @@ import feedback from './tools/feedback.js';
 import { APP_VERSION } from './version.js';
 export { APP_VERSION };
 
-const TOOLS = [score, journal, mental, waTimer, shotTimer, spt, distance, sight, foc, tuning, autoscore, feedback];
+const TOOLS = [score, analyze, journal, mental, waTimer, shotTimer, spt, distance, sight, foc, tuning, autoscore, feedback];
 
 const app = document.getElementById('app');
 const titleEl = document.getElementById('pageTitle');
